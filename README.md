@@ -20,7 +20,7 @@ swaps the wrappers only.
 | `.github/workflows/package-ci.yml` | reusable: the package's pixi `ci` task per environment; `allow-failure` is the alpha switch |
 | `.github/workflows/package-alpha-ci.yml` | reusable, temporary: install with FAST-HEP dependencies from Git `main`, lint, type-check, test; `enabled` is the central off switch |
 | `.github/workflows/build-dist.yml` | reusable: build and check sdist and wheel, upload the `distributions` artifact |
-| `scripts/alpha_install.py` | rewrites `fasthep-*` requirements to Git `main` for alpha CI |
+| `scripts/alpha_install.py` | rewrites `fasthep-*` requirements, and those of the FAST-HEP packages they pull in, to Git `main` for alpha CI |
 | `templates/dependabot.yml` | the Dependabot config every package repository carries (Dependabot has no inheritance; `fasthep-dev` `sync-dependabot` copies it) |
 
 ## The flow
@@ -110,6 +110,11 @@ jobs:
 `cd.yml`: the `dist` job becomes `uses: FAST-HEP/.github/.github/workflows/build-dist.yml@main`.
 The `publish` job stays in the package: PyPI trusted publishing does not support a reusable
 workflow as the publisher.
+
+Alpha CI installs every FAST-HEP package from Git `main`, also one that only a dependency declares
+(`fasthep-toolbench` through `fasthep-flow`): `scripts/alpha_install.py` reads the `pyproject.toml` of each
+`fasthep-*` requirement from `main`, with the extras asked of it, and follows its `fasthep-*` requirements.
+A `pyproject.toml` it cannot read is reported and not followed; `--direct-only` turns the walk off.
 
 To make CI strict when alpha ends, change the `allow-failure` default in `package-ci.yml`; to retire
 alpha CI everywhere, change the `enabled` default in `package-alpha-ci.yml` to `false`.
