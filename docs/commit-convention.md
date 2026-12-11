@@ -51,7 +51,8 @@ Changelog: removed
 | `skip` | commit is hidden (an internal `feat`/`fix` that users never see) |
 
 Any other value is rejected. Section order in the changelog follows keepachangelog: Added, Changed,
-Deprecated, Removed, Fixed, Security.
+Deprecated, Removed, Fixed, Security. Within a section the entries are grouped by scope (alphabetical,
+scopeless first) and keep commit order inside a scope; each ends with the commit date.
 
 ## Merge style
 

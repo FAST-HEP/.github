@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -233,6 +234,9 @@ def test_cliff_groups_order_and_markers(repo):
         "### Fixed",
         "### Security",
     ]
+    bullets = [line for line in lines if line.startswith("- ")]
+    assert all(re.search(r" \(\d{4}-\d{2}-\d{2}\)$", line) for line in bullets)
+    section = re.sub(r" \(\d{4}-\d{2}-\d{2}\)$", "", section, flags=re.MULTILINE)
     assert "- **cli**: Add a flag" in section
     assert "- **Breaking**: **render**: Rename the style option" in section
     assert "- Tidy the loader" in section
@@ -243,6 +247,17 @@ def test_cliff_groups_order_and_markers(repo):
     # the drafted section satisfies the contract once inserted
     result = tool.insert(CHANGELOG, "2026.12.1", section)
     assert tool.check(result, "2026.12.1") == []
+
+
+@needs_cliff
+def test_cliff_groups_entries_by_scope_keeping_commit_order(repo):
+    commit(repo, "fix(runtime): first runtime fix")
+    commit(repo, "fix(compiler): first compiler fix")
+    commit(repo, "fix(runtime): second runtime fix")
+    commit(repo, "fix(compiler): second compiler fix")
+    section = tool.draft("2026.12.1", str(repo), ROOT / "cliff.toml")
+    scopes = [re.match(r"- \*\*(\w+)\*\*: (\w+)", line).groups() for line in section.splitlines() if line.startswith("- ")]
+    assert scopes == [("compiler", "First"), ("compiler", "Second"), ("runtime", "First"), ("runtime", "Second")]
 
 
 @needs_cliff
