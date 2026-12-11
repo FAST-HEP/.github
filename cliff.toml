@@ -12,8 +12,8 @@ body = """
 
 ### {{ group | striptags | trim }}
 
-{% for commit in commits -%}
-- {% if commit.breaking %}**Breaking**: {% endif %}{% if commit.scope %}**{{ commit.scope }}**: {% endif %}{{ commit.message | upper_first }}
+{% for commit in commits | sort(attribute="scope") -%}
+- {% if commit.breaking %}**Breaking**: {% endif %}{% if commit.scope %}**{{ commit.scope }}**: {% endif %}{{ commit.message | upper_first }} ({{ commit.committer.timestamp | date(format="%Y-%m-%d") }})
 {% endfor %}
 {%- endfor %}
 """
@@ -26,16 +26,17 @@ protect_breaking_commits = false
 filter_commits = false
 tag_pattern = "20[0-9]{2}\\.[0-9]{2}\\.[0-9]+"
 sort_commits = "oldest"
+# default_scope = "" gives a scopeless commit a value, so the template can sort by scope.
 # Group names carry a sort prefix: keepachangelog order, prefix stripped in the template.
 commit_parsers = [
   { message = "^Merge", skip = true },
   { footer = "^Changelog\\W*skip\\s*$", skip = true },
-  { footer = "^Changelog\\W*deprecated\\s*$", group = "<!-- 2 -->Deprecated" },
-  { footer = "^Changelog\\W*removed\\s*$", group = "<!-- 3 -->Removed" },
-  { footer = "^Changelog\\W*security\\s*$", group = "<!-- 5 -->Security" },
-  { breaking = true, group = "<!-- 1 -->Changed" },
-  { message = "^feat", group = "<!-- 0 -->Added" },
-  { message = "^fix", group = "<!-- 4 -->Fixed" },
-  { message = "^(refactor|perf)", group = "<!-- 1 -->Changed" },
+  { footer = "^Changelog\\W*deprecated\\s*$", group = "<!-- 2 -->Deprecated", default_scope = "" },
+  { footer = "^Changelog\\W*removed\\s*$", group = "<!-- 3 -->Removed", default_scope = "" },
+  { footer = "^Changelog\\W*security\\s*$", group = "<!-- 5 -->Security", default_scope = "" },
+  { breaking = true, group = "<!-- 1 -->Changed", default_scope = "" },
+  { message = "^feat", group = "<!-- 0 -->Added", default_scope = "" },
+  { message = "^fix", group = "<!-- 4 -->Fixed", default_scope = "" },
+  { message = "^(refactor|perf)", group = "<!-- 1 -->Changed", default_scope = "" },
   { message = "^(docs|chore|ci|build|test|style|release|revert|deps)", skip = true },
 ]
